@@ -1,5 +1,5 @@
 {
-  "name": "unite-player",
+  "name": "Unite-Music-Player",
   "version": "1.0.0",
   "description": "Seamless USB Audio Player",
   "main": "main.js",
@@ -42,6 +42,6 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/KB675/unite-player.git"
+    "url": "https://github.com/KB675/Unite-Music-Player.git"
   }
 }
