@@ -96,7 +96,7 @@ window.addEventListener('DOMContentLoaded', () => {
     loadAllSettings();
 });
 
-// --- SMART REAL-TIME AUDIO CLOCK (Never freezes in background) ---
+// --- AUDIO CLOCK ---
 let lastTickTime = Date.now();
 
 setInterval(() => {
@@ -104,9 +104,11 @@ setInterval(() => {
     const delta = now - lastTickTime;
     lastTickTime = now;
 
-    if (isPlaying && !isUserDraggingSeek && localCurrentMs < trackDurationMs) {
-        localCurrentMs += delta; // Adds exact real-world time elapsed!
+    if (isPlaying && !isUserDraggingSeek) {
+        localCurrentMs += delta;
         currentTimeLabel.textContent = formatTime(localCurrentMs);
+        
+        // Update seek bar if duration is known
         if (trackDurationMs > 0) {
             seekBar.value = Math.min(100, (localCurrentMs / trackDurationMs) * 100);
         }
@@ -261,6 +263,12 @@ async function fetchOnlineCover(title, artist) {
     } catch (err) {
         coverImg.classList.remove('loaded');
         blankCore.style.display = 'flex';
+        
+        // If duration is still unknown, give a graceful 3-minute fallback
+        if (!trackDurationMs || trackDurationMs <= 0) {
+            trackDurationMs = 180000;
+            totalTimeLabel.textContent = formatTime(trackDurationMs);
+        }
     }
 
     // Single clean update to Discord with the correct artwork and duration
@@ -283,7 +291,13 @@ ipcRenderer.on('track-info', (event, data) => {
     if (currentTitle !== data.title) {
         currentTitle = data.title;
         localCurrentMs = data.positionMs || 0;
-        lastTickTime = Date.now(); // Reset clock baseline on new song
+        lastTickTime = Date.now();
+
+        // If phone sent duration over USB, use it immediately
+        if (data.durationMs && data.durationMs > 0) {
+            trackDurationMs = data.durationMs;
+            totalTimeLabel.textContent = formatTime(trackDurationMs);
+        }
 
         trackInfoContainer.classList.add('slide-out');
         setTimeout(() => {
@@ -295,7 +309,6 @@ ipcRenderer.on('track-info', (event, data) => {
             updateMarquee();
             trackInfoContainer.classList.remove('slide-out');
             
-            // fetchOnlineCover will resolve metadata and cleanly update Discord!
             fetchOnlineCover(data.title, data.artist);
         }, 250);
     }

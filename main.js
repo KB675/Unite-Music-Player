@@ -44,13 +44,14 @@ app.whenReady().then(() => {
     initDiscordRPC();
 });
 
-// --- METADATA AND POSITION FETCHER ---
+// --- METADATA, POSITION & DURATION FETCHER ---
 function fetchMetadata() {
     exec(`${adbCmd} shell dumpsys media_session`, (error, stdout) => {
         if (error || !stdout) return;
 
         const descMatch = stdout.match(/description=([^,\r\n]+)(?:,\s*([^,\r\n]+))?(?:,\s*([^,\r\n]+))?/i);
         const posMatch = stdout.match(/position=(\d+)/);
+        const durMatch = stdout.match(/(?:DURATION|duration)=(\d+)/i); // EXTRACTS DURATION OFFLINE!
         const isPlaying = /state=PLAYING\(3\)/i.test(stdout);
 
         if (mainWindow && !mainWindow.isDestroyed() && descMatch && descMatch[1] && descMatch[1] !== 'null') {
@@ -59,6 +60,7 @@ function fetchMetadata() {
                 artist: descMatch[2] && descMatch[2] !== 'null' ? descMatch[2].trim() : 'Unknown Artist',
                 album: descMatch[3] && descMatch[3] !== 'null' ? descMatch[3].trim() : 'Unknown Album',
                 positionMs: posMatch ? parseInt(posMatch[1], 10) : 0,
+                durationMs: durMatch ? parseInt(durMatch[1], 10) : 0,
                 isPlaying: isPlaying
             });
         }
