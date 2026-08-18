@@ -1,0 +1,871 @@
+:root[data-theme="day"] {
+    --bg-color: #fdf6e3; --surface-color: rgba(255, 255, 255, 0.9);
+    --text-primary: #4a3f35; --text-secondary: #8c7b69;
+    --accent-color: #e58e26; --shadow: 0 8px 24px rgba(229, 142, 38, 0.15);
+}
+
+:root[data-theme="night"] {
+    --bg-color: #1a1715; --surface-color: rgba(43, 38, 34, 0.9);
+    --text-primary: #fdf6e3; --text-secondary: #b3a697;
+    --accent-color: #f6b93b; --shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+body {
+    background-color: var(--bg-color); color: var(--text-primary);
+    font-family: 'Outfit', Tahoma, sans-serif; 
+    margin: 0; padding: 25px 25px 15px 25px;
+    height: 100vh; box-sizing: border-box;
+    display: flex; flex-direction: column;
+    justify-content: space-between;
+    transition: background-color 0.4s ease, color 0.4s ease;
+    overflow: hidden;
+    -webkit-user-select: none;
+    user-select: none;
+    position: relative;
+}
+
+/* WAVES CANVAS BEHIND EVERYTHING */
+#waves-canvas {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 1;
+    pointer-events: none;
+}
+
+/* TOP LANE */
+.top-lane {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    margin-top: -25px;
+    margin-left: -25px;
+    width: calc(100% + 50px);
+    margin-bottom: 10px;
+    position: relative;
+    z-index: 100;
+    -webkit-app-region: drag !important;
+}
+
+.brand-logo {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    background: linear-gradient(135deg, var(--accent-color), #ff7675);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    padding: 6px 0 0 20px;
+    -webkit-app-region: drag !important;
+}
+
+.bookmark-controls {
+    background-color: var(--surface-color);
+    border-radius: 0 0 0 10px;
+    box-shadow: var(--shadow);
+    display: flex;
+    backdrop-filter: blur(10px);
+    -webkit-app-region: no-drag !important;
+}
+
+.bookmark-controls button {
+    background: none; border: none; color: var(--text-primary);
+    padding: 6px 14px; cursor: pointer; transition: 0.2s;
+    display: flex; align-items: center; justify-content: center;
+}
+.bookmark-controls button span {
+    font-size: 16px !important; /* Forces normal, non-stretched icon size */
+}
+.bookmark-controls button:first-child { border-radius: 0 0 0 10px; }
+.bookmark-controls button:hover { background-color: var(--accent-color); color: #fff; }
+.bookmark-controls button#win-close:hover { background-color: #e84118; }
+
+/* THE HEAD */
+.head {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 15px; width: 100%; position: relative; z-index: 10;
+    -webkit-app-region: drag !important;
+}
+.status-pill {
+    background-color: var(--surface-color); padding: 8px 20px;
+    border-radius: 50px; box-shadow: var(--shadow);
+    flex-grow: 1; margin-right: 15px; overflow: hidden;
+    font-size: 14px; font-weight: 600; color: var(--accent-color); text-align: center;
+    backdrop-filter: blur(10px);
+    transition: background-color 0.4s ease, color 0.4s ease;
+    -webkit-app-region: drag !important;
+}
+.head-controls { display: flex; gap: 10px; -webkit-app-region: no-drag !important; }
+.head-controls button {
+    background: var(--surface-color); 
+    color: var(--text-primary); /* Forces icons to respect Day/Night colors! */
+    border: none; 
+    border-radius: 50%;
+    width: 35px; height: 35px; 
+    box-shadow: var(--shadow);
+    cursor: pointer; 
+    transition: 0.2s, background-color 0.4s ease;
+    backdrop-filter: blur(10px);
+    display: flex; align-items: center; justify-content: center;
+}
+.head-controls button:hover { transform: scale(1.1); }
+
+/* THE BODY */
+.body { flex: 1; display: flex; flex-direction: column; width: 100%; position: relative; z-index: 10; }
+.responsive-top-row {
+    display: flex; flex-direction: column; align-items: center; width: 100%; text-align: center;
+}
+
+/* VINYL HERO */
+.cover-art {
+    width: 230px; aspect-ratio: 1 / 1;
+    background: transparent !important; box-shadow: none !important;
+    position: relative; display: flex; justify-content: center; align-items: center;
+    margin-bottom: 15px;
+}
+
+.vinyl-disc {
+    width: 100%; height: 100%; border-radius: 50%;
+    background: #0d0e11;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+    position: relative; overflow: hidden;
+    display: flex; justify-content: center; align-items: center;
+}
+
+.vinyl-grooves {
+    width: 100%; height: 100%; border-radius: 50%;
+    position: absolute; display: flex; justify-content: center; align-items: center;
+    background: repeating-radial-gradient(
+        circle at center,
+        #121518 0px, #121518 2px, #1d2127 3px, #121518 4px
+    );
+}
+body.is-playing .vinyl-grooves { animation-play-state: running; }
+
+@keyframes spinVinyl { 100% { transform: rotate(360deg); } }
+
+.vinyl-art-slot {
+    width: 68%; height: 68%; border-radius: 50%;
+    overflow: hidden; position: relative;
+    box-shadow: 0 0 8px rgba(0,0,0,0.8);
+    display: flex; justify-content: center; align-items: center;
+    background-color: var(--surface-color);
+}
+#cover-image {
+    width: 100%; height: 100%; object-fit: cover;
+    opacity: 0; transform: scale(0.85);
+    transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+#cover-image.loaded { opacity: 1; transform: scale(1); }
+
+.vinyl-blank-core {
+    position: absolute; width: 100%; height: 100%;
+    background: radial-gradient(circle, #252a30 0%, #15181c 100%);
+    display: flex; justify-content: center; align-items: center;
+}
+.core-ring {
+    width: 80%; height: 80%; border-radius: 50%;
+    border: 1px dashed rgba(255, 255, 255, 0.15);
+}
+
+.vinyl-center {
+    position: absolute; width: 24%; height: 24%; border-radius: 50%;
+    background-color: var(--accent-color);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.5), inset 0 0 6px rgba(0,0,0,0.3);
+    display: flex; justify-content: center; align-items: center;
+    z-index: 5; transition: background-color 0.4s ease;
+}
+.vinyl-spindle-hole {
+    width: 12px; height: 12px; border-radius: 50%;
+    background-color: var(--bg-color);
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.7);
+    transition: background-color 0.4s ease;
+}
+
+.vinyl-sheen {
+    position: absolute; width: 100%; height: 100%; border-radius: 50%;
+    pointer-events: none; z-index: 6;
+    background: conic-gradient(
+        from 45deg,
+        rgba(255, 255, 255, 0) 0deg,
+        rgba(255, 255, 255, 0.14) 45deg,
+        rgba(255, 255, 255, 0) 90deg,
+        rgba(255, 255, 255, 0) 180deg,
+        rgba(255, 255, 255, 0.14) 225deg,
+        rgba(255, 255, 255, 0) 270deg,
+        rgba(255, 255, 255, 0) 360deg
+    );
+}
+
+/* Track Info */
+.info-and-progress { width: 100%; margin-bottom: 10px; }
+.track-info {
+    width: 100%; margin-bottom: 15px;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.track-info.slide-out { opacity: 0; transform: translateY(-8px); }
+
+.scroll-container { overflow: hidden; white-space: nowrap; width: 100%; position: relative; margin: 4px 0; }
+h2 { margin: 0; font-size: 22px; }
+h3 { margin: 0; font-size: 16px; color: var(--text-secondary); font-weight: normal; }
+h4 { margin: 0; font-size: 14px; color: var(--text-secondary); font-weight: normal; opacity: 0.7; }
+
+/* Progress Section */
+.progress-section { width: 100%; }
+.time-labels {
+    display: flex; justify-content: space-between;
+    font-size: 12px; color: var(--text-secondary);
+    margin-bottom: 4px; font-variant-numeric: tabular-nums;
+}
+.progress-bar { width: 100%; }
+
+.responsive-bottom-row { display: flex; flex-direction: column; align-items: center; width: 100%; }
+
+/* CIRCULAR CONTROLS */
+.controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+    margin: 15px 0;
+}
+
+.controls button {
+    background: var(--surface-color);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 50%;
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-primary);
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1), background-color 0.3s ease;
+}
+
+.controls button:hover {
+    transform: scale(1.1);
+}
+
+.controls button span {
+    font-size: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Play Button */
+.play-btn {
+    width: 66px !important;
+    height: 66px !important;
+    background: var(--accent-color) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 255, 255, 0.35) !important;
+    box-shadow: 0 10px 28px rgba(229, 142, 38, 0.4) !important;
+}
+
+.play-btn:hover {
+    transform: scale(1.08) !important;
+}
+
+#play-icon {
+    font-size: 34px !important;
+}
+
+input[type="range"] { width: 100%; accent-color: var(--accent-color); cursor: pointer; }
+input[type="range"]#seek-bar { pointer-events: none; } /* Disables dragging */
+
+.volume-control {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 12px !important;
+    width: 100% !important;
+    max-width: 320px !important;
+    color: var(--text-secondary);
+    margin: 5px auto 0 auto !important;
+}
+
+.volume-control span {
+    font-size: 18px !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+}
+
+/* Muted State */
+body.disconnected .controls button, body.disconnected input, body.disconnected .track-info, body.disconnected .time-labels {
+    opacity: 0.35; pointer-events: none; filter: grayscale(100%);
+}
+
+/* Marquee */
+@keyframes scrollText { 0% { transform: translateX(0); } 100% { transform: translateX(calc(-100% + 200px)); } }
+.is-scrolling { display: inline-block; animation: scrollText 5s linear infinite alternate; }
+
+/* LANDSCAPE MODE */
+@media (min-aspect-ratio: 1.1/1) {
+    .responsive-top-row { flex-direction: row; align-items: stretch; gap: 25px; }
+    .cover-art { width: 28%; min-width: 140px; max-width: 220px; margin-bottom: 0; }
+    .info-and-progress { width: 72%; display: flex; flex-direction: column; justify-content: space-between; text-align: left; }
+    .controls { justify-content: center; gap: 30px; margin-top: 10px; }
+}
+
+/* ------------------------------------------------------------------------*/
+/* FULLSCREEN MODE: Quarter of the Vinyl in Corner + Packed Right-Side UI */
+/* ----------------------------------------------------------------------*/
+@media (min-width: 880px) and (min-height: 520px) {
+    .body {
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: center !important;
+        align-items: flex-end !important; /* Pulls right column to the right */
+        padding-right: 6vw;
+        position: relative;
+    }
+
+    /* Dissolves the wrapper so the vinyl and text separate cleanly */
+    .responsive-top-row {
+        display: contents !important;
+    }
+
+    /* Massive Vinyl anchored to bottom-left */
+    .cover-art {
+        position: fixed !important;
+        left: -55vh;
+        bottom: -55vh;
+        width: 120vh;
+        height: 120vh;
+        max-width: none;
+        max-height: none;
+        margin: 0;
+        z-index: 5;
+        transition: all 0.6s cubic-bezier(0.2, 0.9, 0.3, 1);
+    }
+
+    /* Stacked Right Column: Text and Seekbar */
+    .info-and-progress {
+        width: 100% !important;
+        max-width: 480px !important;
+        margin: 0 !important;
+        margin-right: 5vw !important;
+        text-align: center;
+        z-index: 10;
+    }
+
+    /* Stacked Right Column: Controls and Volume */
+    .responsive-bottom-row {
+        position: static !important; /* Stacks naturally below seekbar */
+        width: 100% !important;
+        max-width: 480px !important;
+        margin-top: 20px !important;
+        margin-right: 5vw !important;
+        align-items: center;
+        z-index: 10;
+    }
+
+    /* Spacing between Volume and Controls */
+    .controls {
+        gap: 40px;
+        margin: 15px 0;
+    }
+
+    .volume-control {
+        width: 65%;
+        max-width: 260px;
+    }
+
+    h2 { font-size: 32px; }
+    h3 { font-size: 18px; }
+}
+
+/* -----------------------------------------------------------*/
+/* CLASSIC SQUARE COVER: FULLSCREEN / FULLSCREEN MODE LAYOUT */
+/* ---------------------------------------------------------*/
+@media (min-width: 880px) and (min-height: 520px) {
+    /* Center all elements vertically and horizontally */
+    body.cover-style-square:not(.compact-mode) .body {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        padding-right: 0 !important;
+        padding-bottom: 25px !important;
+        gap: 12px !important;
+    }
+
+    body.cover-style-square:not(.compact-mode) .responsive-top-row {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        width: 100% !important;
+    }
+
+    /* Big Centered Album Art Square */
+    body.cover-style-square:not(.compact-mode) .cover-art {
+        position: static !important;
+        width: 38vh !important;
+        height: 38vh !important;
+        max-width: 380px !important;
+        max-height: 380px !important;
+        margin: 0 auto 10px auto !important;
+        border-radius: 20px !important;
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55) !important;
+    }
+
+    /* Centered Text & Seekbar */
+    body.cover-style-square:not(.compact-mode) .info-and-progress {
+        width: 100% !important;
+        max-width: 480px !important;
+        margin: 0 auto !important;
+        text-align: center !important;
+    }
+
+    /* Centered Controls & Volume */
+    body.cover-style-square:not(.compact-mode) .responsive-bottom-row {
+        width: 100% !important;
+        max-width: 480px !important;
+        margin: 5px auto 0 auto !important;
+        align-items: center !important;
+    }
+
+    body.cover-style-square:not(.compact-mode) .controls {
+        gap: 30px !important;
+        margin: 10px 0 !important;
+    }
+
+    body.cover-style-square:not(.compact-mode) .volume-control {
+        width: 70% !important;
+        max-width: 280px !important;
+    }
+}
+
+/* --------------------------------------------------------------*/
+/* COMPACT MODE OVERLAY (Draggable, Single-Line Text, Contrast) */
+/* ------------------------------------------------------------*/
+
+/* Hide expand button in normal mode */
+body:not(.compact-mode) #compact-restore-btn {
+    display: none !important;
+}
+
+/* Make entire compact overlay window draggable */
+body.compact-mode {
+    padding: 10px 14px !important;
+    overflow: hidden !important;
+    -webkit-app-region: drag !important; 
+}
+
+/* Ensure buttons & slider remain clickable */
+body.compact-mode button,
+body.compact-mode input {
+    -webkit-app-region: no-drag !important;
+}
+
+/* Hide unused elements */
+body.compact-mode .top-lane,
+body.compact-mode .head,
+body.compact-mode .progress-section,
+body.compact-mode #album-name,
+body.compact-mode .vinyl-sheen,
+body.compact-mode .vinyl-center,
+body.compact-mode .core-ring {
+    display: none !important;
+}
+
+/* 2-Row Grid */
+body.compact-mode .body {
+    display: grid !important;
+    grid-template-columns: 64px 1fr !important;
+    grid-template-rows: 1fr 1fr !important;
+    grid-template-areas:
+        "cover lane1"
+        "cover lane2" !important;
+    gap: 4px 12px !important;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    position: static !important;
+}
+
+body.compact-mode .responsive-top-row {
+    display: contents !important;
+}
+
+/* Left Cover Art */
+body.compact-mode .cover-art {
+    grid-area: cover !important;
+    width: 64px !important;
+    height: 64px !important;
+    min-width: 64px !important;
+    max-width: 64px !important;
+    border-radius: 10px !important;
+    overflow: hidden !important;
+    background: var(--surface-color) !important;
+    box-shadow: var(--shadow) !important;
+    margin: 0 !important;
+    position: static !important;
+}
+
+body.compact-mode .vinyl-disc,
+body.compact-mode .vinyl-grooves,
+body.compact-mode .vinyl-art-slot {
+    display: flex !important;
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: 10px !important;
+    transform: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+}
+
+body.compact-mode #cover-image {
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: 10px !important;
+    object-fit: cover !important;
+    transform: none !important;
+}
+
+/* LANE 1: ONE Single Merged Title Element */
+body.compact-mode .expanded-only { display: none !important; }
+
+body.compact-mode .info-and-progress {
+    grid-area: lane1 !important;
+    display: flex !important;
+    align-items: center !important;
+    width: 100% !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+}
+
+body.compact-mode .compact-only {
+    display: block !important;
+    width: 100% !important;
+    overflow: hidden !important;
+    white-space: nowrap !important;
+    margin: 0 !important;
+}
+
+body.compact-mode #compact-title { 
+    font-size: 18px !important; 
+    font-weight: 600 !important; 
+    color: var(--text-primary) !important;
+    margin: 0 !important;
+    text-align: left !important;
+}
+
+/* LANE 2: Controls + Fixed Day-Theme Play Icon Contrast */
+body.compact-mode .responsive-bottom-row {
+    grid-area: lane2 !important;
+    display: flex !important;
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    width: 100% !important;
+    position: static !important;
+    margin: 0 !important;
+}
+
+body.compact-mode .controls {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    margin: 0 !important;
+    width: auto !important;
+}
+
+body.compact-mode .controls button {
+    width: 26px !important;
+    height: 26px !important;
+    border-radius: 6px !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    background: var(--surface-color) !important;
+    border: 1px solid rgba(125, 125, 125, 0.2) !important;
+}
+
+/* Ensures play icon is dark in Day mode & bright in Night mode */
+body.compact-mode .controls button span,
+body.compact-mode #play-icon {
+    font-size: 16px !important;
+    margin: 0 !important;
+    color: var(--text-primary) !important; 
+}
+
+body.compact-mode .volume-control {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    width: 40% !important;
+    max-width: 110px !important;
+    gap: 4px !important;
+    margin: 0 !important;
+}
+body.compact-mode .volume-control span { font-size: 13px !important; }
+
+/* Disable blur filters in compact mode for less GPU usage */
+body.compact-mode * {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+/* Keep the Compact Restore Button clickable even when disconnected! */
+body.disconnected #compact-restore-btn,
+body.disconnected .controls button#compact-restore-btn {
+    pointer-events: auto !important;
+    opacity: 0.8 !important;
+    filter: none !important;
+    cursor: pointer !important;
+}
+
+body.disconnected #compact-restore-btn:hover,
+body.disconnected .controls button#compact-restore-btn:hover {
+    opacity: 1 !important;
+    transform: scale(1.1);
+}
+
+/* Default state: Hide compact-only title in normal mode */
+.compact-only { display: none !important; }
+
+/* -------------------------------*/
+/* SETTINGS POPUP WINDOW         */
+/* -----------------------------*/
+.modal-backdrop {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(8px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    -webkit-app-region: no-drag;
+}
+
+.settings-card {
+    background-color: var(--surface-color);
+    color: var(--text-primary);
+    width: 90%;
+    max-width: 420px;
+    max-height: 85vh;
+    border-radius: 20px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    animation: modalPop 0.25s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+@keyframes modalPop {
+    from { opacity: 0; transform: scale(0.92); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+.settings-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px;
+    border-bottom: 1px solid rgba(125, 125, 125, 0.15);
+}
+
+.settings-title {
+    font-size: 18px; font-weight: 700;
+    display: flex; align-items: center; gap: 8px;
+    color: var(--accent-color);
+}
+
+.settings-header button {
+    background: none; border: none; color: var(--text-primary);
+    cursor: pointer; display: flex; padding: 4px; border-radius: 50%;
+}
+
+.settings-body {
+    padding: 16px 20px;
+    overflow-y: auto;
+    display: flex; flex-direction: column; gap: 14px;
+}
+
+.setting-row {
+    display: flex; justify-content: space-between; align-items: center;
+}
+.setting-col {
+    display: flex; flex-direction: column; gap: 8px;
+}
+
+.setting-label { font-size: 13px; font-weight: 600; }
+
+.setting-input-wrapper {
+    display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary);
+}
+.setting-input-wrapper input {
+    width: 65px; padding: 4px 8px; border-radius: 6px;
+    background: var(--bg-color); color: var(--text-primary);
+    border: 1px solid rgba(125, 125, 125, 0.3); font-weight: 600;
+}
+
+select {
+    padding: 6px 10px; border-radius: 8px;
+    background: var(--bg-color); color: var(--text-primary);
+    border: 1px solid rgba(125, 125, 125, 0.3); font-family: inherit; font-size: 13px;
+}
+
+.color-picker-row {
+    display: flex; gap: 12px;
+}
+.color-picker-row input[type="color"] {
+    -webkit-appearance: none; appearance: none; border: none; width: 44px; height: 30px;
+    border-radius: 6px; cursor: pointer; background: none;
+}
+.color-picker-row input[type="color"]::-webkit-color-swatch {
+    border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.about-card {
+    background: var(--bg-color);
+    padding: 12px; border-radius: 10px;
+    font-size: 11px; color: var(--text-secondary);
+    display: flex; flex-direction: column; gap: 4px;
+}
+.about-app-name { font-size: 13px; font-weight: 700; color: var(--accent-color); }
+
+.settings-footer {
+    padding: 12px 20px;
+    border-top: 1px solid rgba(125, 125, 125, 0.15);
+    display: flex; justify-content: space-between; align-items: center;
+}
+
+.primary-btn {
+    background: var(--accent-color); color: #fff; border: none;
+    padding: 8px 16px; border-radius: 8px; font-weight: 600; cursor: pointer;
+}
+.secondary-btn {
+    background: none; border: 1px solid rgba(125, 125, 125, 0.3); color: var(--text-secondary);
+    padding: 8px 14px; border-radius: 8px; cursor: pointer;
+}
+
+/* --- UI juic --- */
+.toggle-switch {
+    position: relative;
+    display: inline-block;
+    width: 44px; height: 24px;
+}
+.toggle-switch input { opacity: 0; width: 0; height: 0; }
+.toggle-slider {
+    position: absolute; cursor: pointer;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-color: rgba(125, 125, 125, 0.3);
+    transition: 0.3s cubic-bezier(0.2, 0.9, 0.3, 1);
+    border-radius: 24px;
+}
+.toggle-slider:before {
+    position: absolute; content: "";
+    height: 18px; width: 18px;
+    left: 3px; bottom: 3px;
+    background-color: #ffffff;
+    transition: 0.3s cubic-bezier(0.2, 0.9, 0.3, 1);
+    border-radius: 50%;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+.toggle-switch input:checked + .toggle-slider {
+    background-color: var(--accent-color);
+}
+.toggle-switch input:checked + .toggle-slider:before {
+    transform: translateX(20px);
+}
+
+/* --- CUSTOM INPUTS & SELECT DROPDOWNS --- */
+.custom-text-input, .custom-num-input, .custom-select {
+    background: var(--bg-color);
+    color: var(--text-primary);
+    border: 1px solid rgba(125, 125, 125, 0.25);
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.25s, box-shadow 0.25s;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.custom-text-input:focus, .custom-num-input:focus, .custom-select:focus {
+    border-color: var(--accent-color);
+    box-shadow: 0 0 0 3px rgba(229, 142, 38, 0.25);
+}
+
+/* SVG Dropdown Arrow */
+.custom-select {
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23888888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 36px;
+    cursor: pointer;
+}
+
+/* Translucent Scrollbar for Settings */
+.settings-body::-webkit-scrollbar { width: 5px; }
+.settings-body::-webkit-scrollbar-thumb {
+    background: rgba(125, 125, 125, 0.25);
+    border-radius: 4px;
+}
+.settings-body::-webkit-scrollbar-thumb:hover {
+    background: rgba(125, 125, 125, 0.45);
+}
+
+/* Button Micro-Interactions */
+.primary-btn, .secondary-btn {
+    transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1), box-shadow 0.2s ease;
+}
+.primary-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(229, 142, 38, 0.35);
+}
+.primary-btn:active, .secondary-btn:active {
+    transform: scale(0.96);
+}
+.secondary-btn:hover {
+    transform: translateY(-2px);
+    background: rgba(125, 125, 125, 0.1);
+}
+
+/* ----------------------------------------------*/
+/* SQUARE COVER ART MODE (Alternative to Vinyl) */
+/* --------------------------------------------*/
+body.cover-style-square:not(.compact-mode) .cover-art {
+    border-radius: 24px !important; 
+    overflow: hidden;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45) !important;
+    transition: none !important;
+}
+body.cover-style-square:not(.compact-mode) .vinyl-disc,
+body.cover-style-square:not(.compact-mode) .vinyl-grooves,
+body.cover-style-square:not(.compact-mode) .vinyl-art-slot {
+    width: 100% !important; 
+    height: 100% !important;
+    border-radius: 24px !important; 
+    transform: none !important;
+    animation: none !important; 
+    background: transparent !important;
+}
+body.cover-style-square:not(.compact-mode) .vinyl-sheen,
+body.cover-style-square:not(.compact-mode) .vinyl-center,
+body.cover-style-square:not(.compact-mode) .core-ring {
+    display: none !important;
+}
+body.cover-style-square:not(.compact-mode) #cover-image {
+    width: 100% !important; height: 100% !important;
+    border-radius: 24px !important; transform: none !important;
+    object-fit: cover !important;
+}
