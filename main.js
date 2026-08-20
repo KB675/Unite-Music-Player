@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain } = require('electron');
+const { app, BrowserWindow, ipcMain, globalShortcut } = require('electron');
 const { exec, spawn } = require('child_process');
 const path = require('path');
 const { Client } = require('@xhayper/discord-rpc');
@@ -175,6 +175,28 @@ ipcMain.on('set-scrcpy-volume', (event, volFraction) => {
     exec(`"${nircmdPath}" setappvolume scrcpy.exe ${volFraction}`);
 });
 
+// --- GLOBAL HOTKEY REGISTRATION (Keyboard Only) ---
+ipcMain.on('update-hotkeys', (event, hotkeys) => {
+    globalShortcut.unregisterAll(); // Clear old hotkeys
+    
+    // Helper to safely register
+    const registerSafe = (key, action) => {
+        if (key && !key.startsWith('Gamepad')) {
+            try { globalShortcut.register(key, action); } 
+            catch(err) { console.error(`Failed to register hotkey: ${key}`); }
+        }
+    };
+
+    registerSafe(hotkeys.play, () => exec(`${adbCmd} shell input keyevent 85`));
+    registerSafe(hotkeys.next, () => exec(`${adbCmd} shell input keyevent 87`));
+    registerSafe(hotkeys.prev, () => exec(`${adbCmd} shell input keyevent 88`));
+});
+
+// Clear hotkeys when app closes
+app.on('will-quit', () => {
+    globalShortcut.unregisterAll();
+});
+
 // --- WINDOW CONTROLS ---
 ipcMain.on('window-min', () => { if (mainWindow) mainWindow.minimize(); });
 ipcMain.on('window-max', () => {
@@ -295,5 +317,5 @@ ipcMain.on('toggle-discord-rpc', (event, enabled) => {
 
 app.on('window-all-closed', () => {
     if (audioProcess) audioProcess.kill();
-    if (process.platform !== 'darwin') app.quit();
+    app.quit();
 });

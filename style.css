@@ -869,3 +869,34 @@ body.cover-style-square:not(.compact-mode) #cover-image {
     border-radius: 24px !important; transform: none !important;
     object-fit: cover !important;
 }
+
+/* --- HOTKEY BUTTONS --- */
+.hotkey-btn {
+    background: var(--bg-color);
+    color: var(--text-primary);
+    border: 1px solid rgba(125, 125, 125, 0.3);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    width: 140px;
+    text-align: center;
+    transition: 0.2s;
+}
+
+.hotkey-btn:hover {
+    border-color: var(--accent-color);
+}
+
+.hotkey-btn.listening {
+    background: var(--accent-color);
+    color: #fff;
+    border-color: var(--accent-color);
+    animation: pulseBinding 0.8s infinite alternate;
+}
+
+@keyframes pulseBinding {
+    from { opacity: 0.7; box-shadow: 0 0 0 0 rgba(229, 142, 38, 0.4); }
+    to { opacity: 1; box-shadow: 0 0 0 6px rgba(229, 142, 38, 0); }
+}

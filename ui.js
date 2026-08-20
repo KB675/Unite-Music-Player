@@ -225,14 +225,19 @@ function syncDiscordRPC(force = false) {
 // --- COVER ART FETCHER ---
 let currentCoverUrl = ''; // Global cover URL holder
 
-// --- COVER ART AND DURATION FETCHER (Clean Single Sync) ---
+// --- COVER ART AND DURATION FETCHER ---
 async function fetchOnlineCover(title, artist) {
     const coverImg = document.getElementById('cover-image');
     const blankCore = document.getElementById('blank-core');
 
-    // Wipe old track data immediately so it never leaks into the new song, no guarantee bruh
+    // Wipe old track data immediately so it never leaks
     currentCoverUrl = '';
     trackDurationMs = 0;
+    
+    // Explicitly wipe the old image source
+    coverImg.src = ''; 
+    coverImg.classList.remove('loaded');
+    blankCore.style.display = 'flex';
 
     const cleanTitle = title.replace(/\(.*?\)|\[.*?\]|feat\..*|ft\..*/gi, '').trim();
     const cleanArtist = artist.replace(/feat\..*|ft\..*|;.*/gi, '').trim();
@@ -261,17 +266,16 @@ async function fetchOnlineCover(title, artist) {
             }
         }
     } catch (err) {
+        // Fallback gracefully on error
+        coverImg.src = '';
         coverImg.classList.remove('loaded');
         blankCore.style.display = 'flex';
         
-        // If duration is still unknown, give a graceful 3-minute fallback
         if (!trackDurationMs || trackDurationMs <= 0) {
             trackDurationMs = 180000;
             totalTimeLabel.textContent = formatTime(trackDurationMs);
         }
     }
-
-    // Single clean update to Discord with the correct artwork and duration
     syncDiscordRPC();
 }
 
@@ -512,6 +516,23 @@ function loadAllSettings() {
     applyCustomFont(font);
 
     applyCustomColors();
+
+    // Hotkeys (with safety check in case the user has old string-based settings saved)
+    const savedHotkeys = JSON.parse(localStorage.getItem('unite_hotkeys') || 'null');
+    if (savedHotkeys && typeof savedHotkeys.play === 'object') {
+        currentHotkeys = savedHotkeys;
+    }
+    if (bindBtns.play) {
+        bindBtns.play.textContent = formatHotkeyLabel('play');
+        bindBtns.next.textContent = formatHotkeyLabel('next');
+        bindBtns.prev.textContent = formatHotkeyLabel('prev');
+    }
+    // Only send the keyboard shortcuts to the backend (Gamepad is local)
+    ipcRenderer.send('update-hotkeys', {
+        play: currentHotkeys.play.kbd,
+        next: currentHotkeys.next.kbd,
+        prev: currentHotkeys.prev.kbd
+    });
 }
 
 if (applySettingsBtn) {
@@ -549,6 +570,12 @@ if (applySettingsBtn) {
         localStorage.setItem('unite_font', font);
         localStorage.setItem('unite_colors_day', JSON.stringify(dayColors));
         localStorage.setItem('unite_colors_night', JSON.stringify(nightColors));
+        localStorage.setItem('unite_hotkeys', JSON.stringify(currentHotkeys));
+        ipcRenderer.send('update-hotkeys', {
+            play: currentHotkeys.play.kbd,
+            next: currentHotkeys.next.kbd,
+            prev: currentHotkeys.prev.kbd
+        });
 
         // 3. Trigger restart only when audio settings changed
         if (audioSettingsChanged) {
@@ -564,6 +591,7 @@ if (applySettingsBtn) {
 if (resetSettingsBtn) {
     resetSettingsBtn.addEventListener('click', () => {
         localStorage.clear();
+        currentHotkeys = { play: { kbd: '', gp: '' }, next: { kbd: '', gp: '' }, prev: { kbd: '', gp: '' } };
         loadAllSettings();
         settingsModal.style.display = 'none';
     });
@@ -573,3 +601,107 @@ if (resetSettingsBtn) {
 const helpModal = document.getElementById('help-modal');
 document.getElementById('help-toggle').addEventListener('click', () => helpModal.style.display = 'flex');
 document.getElementById('close-help-btn').addEventListener('click', () => helpModal.style.display = 'none');
+
+// -------------------------------------------------------------
+// DUAL-BINDING HOTKEY & GAMEPAD ENGINE
+// -------------------------------------------------------------
+let activeBindingId = null; 
+let currentHotkeys = {
+    play: { kbd: '', gp: '' },
+    next: { kbd: '', gp: '' },
+    prev: { kbd: '', gp: '' }
+};
+
+const bindBtns = {
+    play: document.getElementById('bind-play'),
+    next: document.getElementById('bind-next'),
+    prev: document.getElementById('bind-prev')
+};
+
+function formatHotkeyLabel(action) {
+    const h = currentHotkeys[action];
+    if (h.kbd && h.gp) return `${h.kbd} OR ${h.gp}`;
+    if (h.kbd) return h.kbd;
+    if (h.gp) return h.gp;
+    return 'Unbound';
+}
+
+function startBinding(action) {
+    if (activeBindingId) stopBinding();
+    activeBindingId = action;
+    bindBtns[action].textContent = "Listening...";
+    bindBtns[action].classList.add('listening');
+}
+
+function stopBinding() {
+    if (activeBindingId) {
+        bindBtns[activeBindingId].classList.remove('listening');
+        bindBtns[activeBindingId].textContent = formatHotkeyLabel(activeBindingId);
+        activeBindingId = null;
+    }
+}
+
+function getElectronKeyString(e) {
+    if (['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) return null; 
+    let keys = [];
+    if (e.ctrlKey) keys.push('CommandOrControl');
+    if (e.altKey) keys.push('Alt');
+    if (e.shiftKey) keys.push('Shift');
+    
+    let key = e.key.toUpperCase();
+    if (key === ' ') key = 'Space';
+    if (key.length === 1 || key.startsWith('F') || key === 'Space' || key === 'Escape' || key === 'Enter') {
+        keys.push(key);
+        return keys.join('+');
+    }
+    return null;
+}
+
+window.addEventListener('keydown', (e) => {
+    if (!activeBindingId) return;
+    if (e.key === 'Escape') {
+        currentHotkeys[activeBindingId] = { kbd: '', gp: '' }; // Wipe BOTH
+        stopBinding();
+        return;
+    }
+    
+    e.preventDefault();
+    const shortcut = getElectronKeyString(e);
+    if (shortcut) {
+        currentHotkeys[activeBindingId].kbd = shortcut; // Save Keyboard
+        stopBinding();
+    }
+});
+
+if (bindBtns.play) bindBtns.play.addEventListener('click', () => startBinding('play'));
+if (bindBtns.next) bindBtns.next.addEventListener('click', () => startBinding('next'));
+if (bindBtns.prev) bindBtns.prev.addEventListener('click', () => startBinding('prev'));
+
+let lastGamepadState = {};
+function pollGamepads() {
+    const gamepads = navigator.getGamepads();
+    for (let i = 0; i < gamepads.length; i++) {
+        const gp = gamepads[i];
+        if (!gp) continue;
+        
+        for (let b = 0; b < gp.buttons.length; b++) {
+            const pressed = gp.buttons[b].pressed;
+            const stateKey = `${i}-${b}`;
+            const btnName = `Gamepad ${b}`;
+
+            if (pressed && !lastGamepadState[stateKey]) {
+                if (activeBindingId) {
+                    currentHotkeys[activeBindingId].gp = btnName; // Save Gamepad
+                    stopBinding();
+                } else {
+                    if (currentHotkeys.play.gp === btnName) document.getElementById('play-pause').click();
+                    if (currentHotkeys.next.gp === btnName) document.getElementById('next-song').click();
+                    if (currentHotkeys.prev.gp === btnName) document.getElementById('prev-song').click();
+                }
+            }
+            lastGamepadState[stateKey] = pressed;
+        }
+    }
+    requestAnimationFrame(pollGamepads);
+}
+requestAnimationFrame(pollGamepads);
