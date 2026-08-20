@@ -70,7 +70,45 @@ _If this is your first time connecting, your phone will prompt you to "Allow USB
 
 - **Discord-RPC**: The IPC library used to sync playback status with the Discord desktop client.
 
+## Known Limitations:
+
+1. Can't seek tracks.
+
+2. Can't change playlists.
+
+3. Can't browse the library.
+
+4. Can't load original artworks from the phone.
+
+## How to Build from Source
+Here are the steps for comppiling Unite by yourself:
+
+### 1. Clone the repository
+```bash
+git clone https://github.com/YourUsername/Unite-Music-Player.git
+cd Unite-Music-Player
+```
+### 2. Install dependencies
+
+Ensure you have Node.js installed, then run:
+```bash
+npm install
+```
+### 3. Run in Development Mode
+
+To test the app locally without compiling:
+```bash
+npm start
+```
+### 4. Build the Standalone Executable
+
+To package the app into a portable .exe and an installer:
+```bash
+npm run dist
+```
+The compiled binaries will be output to the dist/ folder.
+
 
 License
 
-Distributed under the MIT License. See LICENSE for more information.
+Distributed under the GNU LGPLv3 License. See LICENSE for more information.
